@@ -1764,6 +1764,14 @@
         const obs = this.track.movingObstacles[i];
         ctx.save();
         ctx.translate(obs.x, obs.y);
+        // Track rail showing shifting path
+        ctx.strokeStyle = "rgba(255, 184, 0, 0.25)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(obs.baseX - obs.x - obs.nx * obs.amp, obs.baseY - obs.y - obs.ny * obs.amp);
+        ctx.lineTo(obs.baseX - obs.x + obs.nx * obs.amp, obs.baseY - obs.y + obs.ny * obs.amp);
+        ctx.stroke();
+
         ctx.fillStyle = "rgba(255, 46, 151, 0.28)";
         ctx.beginPath();
         ctx.arc(0, 0, obs.radius + 8, 0, Math.PI * 2);
