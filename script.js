@@ -11,6 +11,149 @@
   const STORAGE_PREFIX = "rival_copy_v2_";
 
   /* ------------------------------------------------------------------------
+     Game State Management
+     ------------------------------------------------------------------------ */
+  const GameState = Object.freeze({
+    MENU: "menu",
+    COUNTDOWN: "countdown",
+    RACING: "racing",
+    PAUSED: "paused",
+    FINISHED: "finished",
+  });
+
+  class StateManager {
+    constructor(initialState = GameState.MENU) {
+      this.current = initialState;
+      this.previous = null;
+      this.listeners = new Set();
+    }
+
+    is(state) {
+      return this.current === state;
+    }
+
+    onChange(listener) {
+      this.listeners.add(listener);
+      return () => this.listeners.delete(listener);
+    }
+
+    transition(nextState) {
+      if (this.current === nextState) return false;
+      this.previous = this.current;
+      this.current = nextState;
+      this.listeners.forEach((fn) => fn(nextState, this.previous));
+      return true;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     2D Coordinate System & Responsive Canvas Initialization
+     ------------------------------------------------------------------------ */
+  class CoordinateSystem {
+    constructor() {
+      this.camX = 0;
+      this.camY = 0;
+      this.viewW = 1;
+      this.viewH = 1;
+      this.zoom = 1;
+      this.shake = 0;
+    }
+
+    setViewport(width, height) {
+      this.viewW = Math.max(1, width);
+      this.viewH = Math.max(1, height);
+      // Responsive zoom so the racing arena keeps consistent visibility
+      const minDim = Math.min(this.viewW, this.viewH);
+      this.zoom = Utils.clamp(minDim / 780, 0.62, 1.15);
+    }
+
+    worldToScreen(wx, wy) {
+      return {
+        x: (wx - this.camX) * this.zoom + this.viewW / 2,
+        y: (wy - this.camY) * this.zoom + this.viewH / 2,
+      };
+    }
+
+    screenToWorld(sx, sy) {
+      return {
+        x: (sx - this.viewW / 2) / this.zoom + this.camX,
+        y: (sy - this.viewH / 2) / this.zoom + this.camY,
+      };
+    }
+
+    applyTransform(ctx) {
+      const shakeX = (Math.random() - 0.5) * this.shake;
+      const shakeY = (Math.random() - 0.5) * this.shake;
+      ctx.translate(this.viewW / 2 + shakeX, this.viewH / 2 + shakeY);
+      ctx.scale(this.zoom, this.zoom);
+      ctx.translate(-this.camX, -this.camY);
+    }
+  }
+
+  class CanvasEnvironment {
+    constructor(canvas, onResize) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d");
+      this.width = 1;
+      this.height = 1;
+      this.dpr = 1;
+      this.onResize = onResize;
+      this._rafId = null;
+      this._lastTime = 0;
+      this._accumulator = 0;
+
+      this._handleResize = () => this.resize();
+      window.addEventListener("resize", this._handleResize);
+      if (typeof ResizeObserver !== "undefined" && this.canvas.parentElement) {
+        this._observer = new ResizeObserver(this._handleResize);
+        this._observer.observe(this.canvas.parentElement);
+      }
+      this.resize();
+    }
+
+    resize() {
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = this.canvas.parentElement.getBoundingClientRect();
+      this.width = Math.max(1, Math.floor(rect.width));
+      this.height = Math.max(1, Math.floor(rect.height));
+      this.canvas.width = Math.floor(this.width * this.dpr);
+      this.canvas.height = Math.floor(this.height * this.dpr);
+      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      if (this.onResize) this.onResize(this.width, this.height, this.dpr);
+    }
+
+    startLoop(updateFn, renderFn) {
+      if (this._rafId !== null) return;
+      this._lastTime = 0;
+      this._accumulator = 0;
+
+      const tick = (timestamp) => {
+        if (!this._lastTime) this._lastTime = timestamp;
+        const elapsed = Math.min((timestamp - this._lastTime) / 1000, 0.05);
+        this._lastTime = timestamp;
+        this._accumulator += elapsed;
+
+        while (this._accumulator >= FIXED_DT) {
+          updateFn(FIXED_DT);
+          this._accumulator -= FIXED_DT;
+        }
+
+        renderFn(this.ctx, this.width, this.height);
+        this._rafId = requestAnimationFrame(tick);
+      };
+
+      this._rafId = requestAnimationFrame(tick);
+    }
+
+    stopLoop() {
+      if (this._rafId !== null) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      Utils
      ------------------------------------------------------------------------ */
   const Utils = {
