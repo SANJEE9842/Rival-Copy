@@ -1229,8 +1229,17 @@
 
       if (btnRecFinish) {
         btnRecFinish.addEventListener("click", () => {
-          if (this.recorder.samples.length < 2) {
-            setRouteStatus("DRIVE FIRST");
+          const samples = this.recorder.samples;
+          if (samples.length < 15) {
+            setRouteStatus("DRIVE LONGER");
+            return;
+          }
+          let routeDist = 0;
+          for (let i = 1; i < samples.length; i++) {
+            routeDist += Utils.dist(samples[i - 1][1], samples[i - 1][2], samples[i][1], samples[i][2]);
+          }
+          if (routeDist < 200) {
+            setRouteStatus("INVALID ROUTE");
             return;
           }
           this.recorder.record(this.raceTime, this.car, true);
@@ -1242,7 +1251,8 @@
           };
           GhostStorage.save(this.selectedTrackId, this.savedRecord);
           this.ghost.load(exported);
-          setRouteStatus(`SAVED (${exported.length})`);
+          this.sound.lapChime();
+          setRouteStatus("✓ VALID — CLICK REPLAY");
         });
       }
 
