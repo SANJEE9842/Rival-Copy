@@ -1152,6 +1152,7 @@
 
       this.lap = 1;
       this.score = 0;
+      this.obstacleHits = 0;
       this.checkpointMask = 0;
       this.raceTime = 0;
       this.levelTimeLimit = this.selectedTrackId === "circuit" ? 60 : 0;
@@ -1380,6 +1381,7 @@
 
       this.lap = 1;
       this.score = 0;
+      this.obstacleHits = 0;
       this.checkpointMask = 0;
       this.raceTime = 0;
       this.levelTimeLimit = this.selectedTrackId === "circuit" ? 60 : 0;
@@ -1420,7 +1422,21 @@
       this.recorder.record(this.raceTime, this.car, true);
 
       const beatAI = this.aiCar.getTotalProgress(this.track) < TOTAL_LAPS;
-      if (beatAI) this.score += 1000;
+      // Complete scoring breakdown
+      this.score += 500; // Successful route completion
+      if (this.levelTimeLimit > 0) {
+        const rem = Math.max(0, this.levelTimeLimit - this.raceTime);
+        this.score += Math.round(rem * 25); // Time remaining bonus
+      }
+      if (this.obstacleHits === 0) {
+        this.score += 300; // Obstacle avoidance bonus
+      }
+      if (this.recorder.samples.length >= 15) {
+        this.score += 250; // Route accuracy bonus
+      }
+      if (beatAI) {
+        this.score += 1000; // Level completion victory bonus
+      }
 
       const prevBest = this.savedRecord ? this.savedRecord.bestTotal : Infinity;
       const isNewRecord = this.raceTime < prevBest;
@@ -1516,6 +1532,7 @@
           this.car.vx *= 0.45;
           this.car.vy *= 0.45;
           if (this.bumpCooldown <= 0) {
+            this.obstacleHits += 1;
             this.camera.shake = 9;
             this.sound.bump();
             this.bumpCooldown = 0.3;
