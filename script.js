@@ -322,8 +322,9 @@
     },
     circuit: {
       id: "circuit",
-      name: "Apex Circuit",
-      roadWidth: 170,
+      name: "Level 2: Apex Circuit",
+      roadWidth: 148,
+      hasMovingObstacles: true,
       theme: {
         ground: "#08141c",
         groundAlt: "#0e2230",
@@ -411,11 +412,12 @@
       this.totalLength = 0;
       this.bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
       this.boostPads = [];
+      this.movingObstacles = [];
 
-      this._build(def.controlPoints, def.boostIndices);
+      this._build(def.controlPoints, def.boostIndices, Boolean(def.hasMovingObstacles));
     }
 
-    _build(ctrl, boostIndices) {
+    _build(ctrl, boostIndices, hasMovingObstacles) {
       const n = ctrl.length;
       const samplesPerSeg = 26;
       for (let i = 0; i < n; i++) {
@@ -456,6 +458,25 @@
         const p = this.points[idx];
         this.boostPads.push({ x: p.x, y: p.y, angle: p.angle, radius: 34 });
       });
+
+      if (hasMovingObstacles) {
+        [0.24, 0.56, 0.86].forEach((ratio, i) => {
+          const idx = Math.floor(ratio * this.points.length) % this.points.length;
+          const p = this.points[idx];
+          this.movingObstacles.push({
+            baseX: p.x,
+            baseY: p.y,
+            nx: p.nx,
+            ny: p.ny,
+            amp: this.halfWidth - 22,
+            speed: 1.6 + i * 0.4,
+            phase: i * 1.9,
+            radius: 18,
+            x: p.x,
+            y: p.y,
+          });
+        });
+      }
     }
 
     getClosestPoint(x, y) {
@@ -1463,6 +1484,26 @@
 
       this.aiCar.update(dt, this.track);
 
+      // Update moving obstacles (Level 2+) & check collision
+      for (let i = 0; i < this.track.movingObstacles.length; i++) {
+        const obs = this.track.movingObstacles[i];
+        const shift = Math.sin(this.raceTime * obs.speed + obs.phase) * obs.amp;
+        obs.x = obs.baseX + obs.nx * shift;
+        obs.y = obs.baseY + obs.ny * shift;
+        const odx = this.car.x - obs.x;
+        const ody = this.car.y - obs.y;
+        const odist = Math.hypot(odx, ody);
+        if (odist < obs.radius + 18) {
+          this.car.vx *= 0.45;
+          this.car.vy *= 0.45;
+          if (this.bumpCooldown <= 0) {
+            this.camera.shake = 9;
+            this.sound.bump();
+            this.bumpCooldown = 0.3;
+          }
+        }
+      }
+
       // Player vs AI Rival sprite collision
       const dx = this.car.x - this.aiCar.x;
       const dy = this.car.y - this.aiCar.y;
@@ -1717,6 +1758,25 @@
       });
 
       this.skids.draw(ctx);
+
+      // Draw moving obstacles (Level 2+)
+      for (let i = 0; i < this.track.movingObstacles.length; i++) {
+        const obs = this.track.movingObstacles[i];
+        ctx.save();
+        ctx.translate(obs.x, obs.y);
+        ctx.fillStyle = "rgba(255, 46, 151, 0.28)";
+        ctx.beginPath();
+        ctx.arc(0, 0, obs.radius + 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ff2e97";
+        ctx.strokeStyle = "#ffb800";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, obs.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Visual Route Tracking System (toggleable)
       if (this.showRoutes) {
