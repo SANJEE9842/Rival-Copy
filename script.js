@@ -1634,6 +1634,11 @@
     }
 
     _updateHUD(progress = 0) {
+      const levelEl = document.getElementById("hud-level");
+      if (levelEl) {
+        const levelMap = { speedway: "LV 1", circuit: "LV 2", canyon: "LV 3" };
+        levelEl.textContent = levelMap[this.selectedTrackId] || "LV 1";
+      }
       this.ui.hudScore.textContent = Math.round(this.score).toLocaleString();
       this.ui.hudLap.textContent = `${this.lap}/${TOTAL_LAPS}`;
       if (this.levelTimeLimit > 0) {

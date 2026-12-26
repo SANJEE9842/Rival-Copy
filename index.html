@@ -18,6 +18,10 @@
 
       <div class="hud-telemetry">
         <div class="hud-chip">
+          <span class="chip-label">LEVEL</span>
+          <span id="hud-level" class="chip-value mono neon-cyan">LV 1</span>
+        </div>
+        <div class="hud-chip">
           <span class="chip-label">SCORE</span>
           <span id="hud-score" class="chip-value mono neon-amber">0</span>
         </div>
@@ -30,8 +34,12 @@
           <span id="hud-lap" class="chip-value mono">1/3</span>
         </div>
         <div class="hud-chip">
-          <span class="chip-label">POS</span>
+          <span class="chip-label">AI RIVAL</span>
           <span id="hud-rival-status" class="chip-value mono neon-pink">1ST</span>
+        </div>
+        <div class="hud-chip">
+          <span class="chip-label">ATTEMPTS</span>
+          <span id="hud-attempts" class="chip-value mono">3</span>
         </div>
       </div>
 
@@ -50,10 +58,10 @@
 
       <!-- Route Recording & Replay Controls -->
       <div id="route-controls" class="route-controls hidden" aria-label="Route recording controls">
-        <button id="btn-rec-start" class="rc-btn rc-rec" title="Start Recording Route">● REC</button>
-        <button id="btn-rec-finish" class="rc-btn rc-save" title="Finish & Save Route">■ SAVE</button>
+        <button id="btn-rec-start" class="rc-btn rc-rec" title="Start Recording Route">● RECORD</button>
+        <button id="btn-rec-finish" class="rc-btn rc-save" title="Stop & Save Route">■ STOP</button>
         <button id="btn-rec-replay" class="rc-btn rc-play" title="Replay Rival Route">▶ REPLAY</button>
-        <button id="btn-rec-reset" class="rc-btn rc-reset" title="Reset Saved Route">✕ CLEAR</button>
+        <button id="btn-rec-reset" class="rc-btn rc-reset" title="Restart / Clear Route">↻ RESTART</button>
         <span id="route-status" class="rc-status mono">REC READY</span>
       </div>
 
