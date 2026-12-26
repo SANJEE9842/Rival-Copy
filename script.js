@@ -1210,6 +1210,72 @@
         btnRoute.addEventListener("click", () => this._toggleRoutes());
       }
 
+      const routeControls = document.getElementById("route-controls");
+      const routeStatus = document.getElementById("route-status");
+      const setRouteStatus = (msg) => {
+        if (routeStatus) routeStatus.textContent = msg;
+      };
+
+      const btnRecStart = document.getElementById("btn-rec-start");
+      const btnRecFinish = document.getElementById("btn-rec-finish");
+      const btnRecReplay = document.getElementById("btn-rec-replay");
+      const btnRecReset = document.getElementById("btn-rec-reset");
+
+      if (btnRecStart) {
+        btnRecStart.addEventListener("click", () => {
+          this.recorder.reset();
+          this.recorder.record(this.raceTime, this.car, true);
+          setRouteStatus("RECORDING...");
+        });
+      }
+
+      if (btnRecFinish) {
+        btnRecFinish.addEventListener("click", () => {
+          if (this.recorder.samples.length < 2) {
+            setRouteStatus("DRIVE FIRST");
+            return;
+          }
+          this.recorder.record(this.raceTime, this.car, true);
+          const exported = this.recorder.export();
+          this.savedRecord = {
+            bestTotal: Math.max(0.1, this.raceTime),
+            bestLap: Math.min(this.bestLapThisRace, Math.max(0.1, this.raceTime)),
+            ghost: exported,
+          };
+          GhostStorage.save(this.selectedTrackId, this.savedRecord);
+          this.ghost.load(exported);
+          setRouteStatus(`SAVED (${exported.length})`);
+        });
+      }
+
+      if (btnRecReplay) {
+        btnRecReplay.addEventListener("click", () => {
+          if (!this.savedRecord || !this.savedRecord.ghost || this.savedRecord.ghost.length < 2) {
+            setRouteStatus("NO ROUTE");
+            return;
+          }
+          this.startRace();
+          setRouteStatus("REPLAYING");
+        });
+      }
+
+      if (btnRecReset) {
+        btnRecReset.addEventListener("click", () => {
+          this.recorder.reset();
+          this.ghost.load([]);
+          this.savedRecord = null;
+          try {
+            localStorage.removeItem(GhostStorage.key(this.selectedTrackId));
+          } catch {
+            // ignore
+          }
+          setRouteStatus("CLEARED");
+        });
+      }
+
+      this._routeControls = routeControls;
+      this._setRouteStatus = setRouteStatus;
+
       this.input.onRestart = () => {
         if (this.state !== "menu") this.startRace();
       };
@@ -1251,6 +1317,7 @@
       this.ui.finishOverlay.classList.add("hidden");
       this.ui.hud.classList.add("hidden");
       this.ui.countdownOverlay.classList.add("hidden");
+      if (this._routeControls) this._routeControls.classList.add("hidden");
     }
 
     startRace() {
@@ -1284,6 +1351,10 @@
       this.ui.finishOverlay.classList.add("hidden");
       this.ui.hud.classList.remove("hidden");
       this.ui.countdownOverlay.classList.remove("hidden");
+      if (this._routeControls) this._routeControls.classList.remove("hidden");
+      if (this._setRouteStatus) {
+        this._setRouteStatus(this.ghost.active ? "REPLAY READY" : "RECORDING...");
+      }
       this._updateHUD();
     }
 

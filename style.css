@@ -190,6 +190,70 @@ body {
   overflow: hidden;
 }
 
+.route-controls {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(6, 10, 22, 0.82);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(10px);
+  z-index: 12;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.rc-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.rc-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--neon-cyan);
+  background: rgba(0, 240, 255, 0.12);
+}
+
+.rc-rec {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.rc-save {
+  color: #22f59a;
+  border-color: rgba(34, 245, 154, 0.45);
+}
+
+.rc-play {
+  color: #ff2e97;
+  border-color: rgba(255, 46, 151, 0.45);
+}
+
+.rc-reset {
+  color: #ffb800;
+  border-color: rgba(255, 184, 0, 0.45);
+}
+
+.rc-status {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
 #game-canvas {
   display: block;
   width: 100%;

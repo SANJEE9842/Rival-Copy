@@ -48,6 +48,15 @@
     <main class="arena-wrap">
       <canvas id="game-canvas" aria-label="Rival Copy racing arena"></canvas>
 
+      <!-- Route Recording & Replay Controls -->
+      <div id="route-controls" class="route-controls hidden" aria-label="Route recording controls">
+        <button id="btn-rec-start" class="rc-btn rc-rec" title="Start Recording Route">● REC</button>
+        <button id="btn-rec-finish" class="rc-btn rc-save" title="Finish & Save Route">■ SAVE</button>
+        <button id="btn-rec-replay" class="rc-btn rc-play" title="Replay Rival Route">▶ REPLAY</button>
+        <button id="btn-rec-reset" class="rc-btn rc-reset" title="Reset Saved Route">✕ CLEAR</button>
+        <span id="route-status" class="rc-status mono">REC READY</span>
+      </div>
+
       <!-- Floating Bottom Telemetry -->
       <div id="hud" class="hud-bottom-layer hidden" aria-live="polite">
         <div class="neon-card hud-speed">
