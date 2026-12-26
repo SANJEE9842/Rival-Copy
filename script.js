@@ -1238,6 +1238,19 @@
       document.getElementById("btn-pause-menu").addEventListener("click", () => this.showMenu());
       document.getElementById("btn-race-again").addEventListener("click", launch);
       document.getElementById("btn-finish-menu").addEventListener("click", () => this.showMenu());
+      const btnNextLevel = document.getElementById("btn-next-level");
+      if (btnNextLevel) {
+        btnNextLevel.addEventListener("click", () => {
+          const order = ["speedway", "circuit", "canyon"];
+          const nextIdx = (order.indexOf(this.selectedTrackId) + 1) % order.length;
+          this.selectedTrackId = order[nextIdx];
+          document.querySelectorAll(".track-btn").forEach((b) => {
+            b.classList.toggle("active", b.dataset.track === this.selectedTrackId);
+          });
+          this.sound.unlock();
+          this.startRace();
+        });
+      }
       document.getElementById("btn-mute").addEventListener("click", () => this._toggleMute());
       const btnRoute = document.getElementById("btn-route");
       if (btnRoute) {
