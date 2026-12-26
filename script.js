@@ -594,6 +594,9 @@
       this.x = 0;
       this.y = 0;
       this.angle = 0;
+      this.speed = 0;
+      this.progress = 0;
+      this.completed = false;
       this.boosting = false;
       if (this.active) {
         const s = this.samples[0];
@@ -606,24 +609,34 @@
     update(t) {
       if (!this.active) return;
       const arr = this.samples;
+      const first = arr[0];
       const last = arr[arr.length - 1];
+      const totalDur = Math.max(0.001, last[0] - first[0]);
+      this.progress = Utils.clamp((t - first[0]) / totalDur, 0, 1);
+
       if (t >= last[0]) {
         this.x = last[1];
         this.y = last[2];
         this.angle = last[3];
+        this.speed = 0;
+        this.completed = true;
         this.boosting = Boolean(last[4]);
         return;
       }
+
+      this.completed = false;
       let i = this.lastIdx;
       while (i < arr.length - 2 && arr[i + 1][0] < t) i++;
       while (i > 0 && arr[i][0] > t) i--;
       this.lastIdx = i;
       const a = arr[i];
       const b = arr[i + 1];
-      const u = Utils.clamp((t - a[0]) / (b[0] - a[0] || 0.001), 0, 1);
+      const dtSeg = Math.max(0.001, b[0] - a[0]);
+      const u = Utils.clamp((t - a[0]) / dtSeg, 0, 1);
       this.x = Utils.lerp(a[1], b[1], u);
       this.y = Utils.lerp(a[2], b[2], u);
       this.angle = Utils.lerpAngle(a[3], b[3], u);
+      this.speed = Utils.dist(a[1], a[2], b[1], b[2]) / dtSeg;
       this.boosting = Boolean(a[4]);
     }
   }
