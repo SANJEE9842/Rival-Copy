@@ -1141,6 +1141,7 @@
       this.score = 0;
       this.checkpointMask = 0;
       this.raceTime = 0;
+      this.levelTimeLimit = this.selectedTrackId === "circuit" ? 60 : 0;
       this.lapStartTime = 0;
       this.bestLapThisRace = Infinity;
       this.countdownTimer = 0;
@@ -1368,6 +1369,7 @@
       this.score = 0;
       this.checkpointMask = 0;
       this.raceTime = 0;
+      this.levelTimeLimit = this.selectedTrackId === "circuit" ? 60 : 0;
       this.lapStartTime = 0;
       this.bestLapThisRace = Infinity;
       this.countdownTimer = 2.6;
@@ -1467,6 +1469,10 @@
       if (this.state !== "racing") return;
 
       this.raceTime += dt;
+      if (this.levelTimeLimit > 0 && this.raceTime >= this.levelTimeLimit) {
+        this._gameOverTimeout();
+        return;
+      }
       const closest = this.car.update(
         dt,
         this.input.keys,
@@ -1581,10 +1587,33 @@
       this._updateHUD(closest.progress);
     }
 
+    _gameOverTimeout() {
+      this.state = "finished";
+      this.sound.updateEngine(0, false, false);
+      this.sound.bump();
+      this.ui.hud.classList.add("hidden");
+      this.ui.finishOverlay.classList.remove("hidden");
+      this.ui.finishBadge.textContent = "LEVEL 2 TIME LIMIT";
+      this.ui.finishTitle.textContent = "TIME'S UP!";
+      this.ui.statScore.textContent = Math.round(this.score).toLocaleString();
+      this.ui.statTotal.textContent = "00:00.00";
+      this.ui.statBestLap.textContent = Utils.formatTime(this.bestLapThisRace);
+      this.ui.statTopSpeed.textContent = `${this.car.topSpeedKmh} KM/H`;
+      this.ui.statRival.textContent = "GAME OVER — TRY AGAIN";
+      this.ui.statRival.style.color = "#ff2e97";
+    }
+
     _updateHUD(progress = 0) {
       this.ui.hudScore.textContent = Math.round(this.score).toLocaleString();
       this.ui.hudLap.textContent = `${this.lap}/${TOTAL_LAPS}`;
-      this.ui.hudTime.textContent = Utils.formatTime(this.raceTime);
+      if (this.levelTimeLimit > 0) {
+        const rem = Math.max(0, this.levelTimeLimit - this.raceTime);
+        this.ui.hudTime.textContent = Utils.formatTime(rem);
+        this.ui.hudTime.style.color = rem <= 10 ? "#ff2e97" : "#00f0ff";
+      } else {
+        this.ui.hudTime.textContent = Utils.formatTime(this.raceTime);
+        this.ui.hudTime.style.color = "#00f0ff";
+      }
       this.ui.hudSpeed.textContent = String(Math.round(this.car.speed * 0.42));
       this.ui.hudNitroFill.style.width = `${Math.round(this.car.nitro)}%`;
 
