@@ -1369,6 +1369,38 @@
       );
 
       this.aiCar.update(dt, this.track);
+
+      // Player vs AI Rival sprite collision
+      const dx = this.car.x - this.aiCar.x;
+      const dy = this.car.y - this.aiCar.y;
+      const distBetween = Math.hypot(dx, dy);
+      const minSep = 36;
+      if (distBetween > 0 && distBetween < minSep) {
+        const nx = dx / distBetween;
+        const ny = dy / distBetween;
+        const overlap = minSep - distBetween;
+        this.car.x += nx * overlap;
+        this.car.y += ny * overlap;
+        this.car.vx += nx * 120;
+        this.car.vy += ny * 120;
+        if (this.bumpCooldown <= 0) {
+          this.camera.shake = 6;
+          this.sound.bump();
+          this.bumpCooldown = 0.22;
+          for (let i = 0; i < 6; i++) {
+            this.particles.spawn(
+              (this.car.x + this.aiCar.x) / 2,
+              (this.car.y + this.aiCar.y) / 2,
+              (Math.random() - 0.5) * 220,
+              (Math.random() - 0.5) * 220,
+              "#ffb800",
+              3.5,
+              0.24
+            );
+          }
+        }
+      }
+
       this.recorder.record(this.raceTime, this.car);
       this.ghost.update(this.raceTime);
       this.particles.update(dt);
