@@ -296,8 +296,8 @@
   const TRACK_DEFS = {
     speedway: {
       id: "speedway",
-      name: "Neon Speedway",
-      roadWidth: 196,
+      name: "Level 1: Training Oval",
+      roadWidth: 230,
       theme: {
         ground: "#070b18",
         groundAlt: "#0e1730",
@@ -309,18 +309,16 @@
         accent: "#00f0ff",
       },
       controlPoints: [
-        { x: 0, y: 0 },
-        { x: 640, y: 0 },
-        { x: 1020, y: 220 },
-        { x: 980, y: 600 },
-        { x: 540, y: 780 },
-        { x: -40, y: 720 },
-        { x: -580, y: 760 },
-        { x: -960, y: 520 },
-        { x: -920, y: 140 },
-        { x: -500, y: -10 },
+        { x: -160, y: 0 },
+        { x: 460, y: 0 },
+        { x: 860, y: 200 },
+        { x: 860, y: 540 },
+        { x: 460, y: 740 },
+        { x: -160, y: 740 },
+        { x: -560, y: 540 },
+        { x: -560, y: 200 },
       ],
-      boostIndices: [0.08, 0.33, 0.58, 0.84],
+      boostIndices: [0.18, 0.68],
     },
     circuit: {
       id: "circuit",
