@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Rival Copy — 2D HTML5 Ghost Racing Game
-   Clean, modular vanilla JavaScript architecture.
+   RIVAL COPY — Futuristic Neon Arcade 2D Racing Game
+   Includes Player Car, AI Rival Car, Ghost Rival Copy, Score & Timer HUD.
    ========================================================================== */
 
 (() => {
@@ -8,7 +8,7 @@
 
   const TOTAL_LAPS = 3;
   const FIXED_DT = 1 / 60;
-  const STORAGE_PREFIX = "rival_copy_v1_";
+  const STORAGE_PREFIX = "rival_copy_v2_";
 
   /* ------------------------------------------------------------------------
      Utils
@@ -77,7 +77,7 @@
       this.engineGain = this.ctx.createGain();
       const filter = this.ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.value = 380;
+      filter.frequency.value = 420;
 
       this.engineOsc.type = "sawtooth";
       this.engineOsc.frequency.value = 60;
@@ -108,8 +108,8 @@
         this.engineGain.gain.setTargetAtTime(0.0001, now, 0.06);
         return;
       }
-      const targetFreq = 58 + speedRatio * 140 + (boosting ? 35 : 0);
-      const targetVol = 0.018 + speedRatio * 0.025 + (boosting ? 0.015 : 0);
+      const targetFreq = 58 + speedRatio * 145 + (boosting ? 38 : 0);
+      const targetVol = 0.016 + speedRatio * 0.024 + (boosting ? 0.015 : 0);
       this.engineOsc.frequency.setTargetAtTime(targetFreq, now, 0.05);
       this.engineGain.gain.setTargetAtTime(targetVol, now, 0.05);
     }
@@ -151,19 +151,47 @@
      Track Definitions & Spline Builder
      ------------------------------------------------------------------------ */
   const TRACK_DEFS = {
+    speedway: {
+      id: "speedway",
+      name: "Neon Speedway",
+      roadWidth: 196,
+      theme: {
+        ground: "#070b18",
+        groundAlt: "#0e1730",
+        road: "#141c2e",
+        roadLine: "rgba(0,240,255,0.34)",
+        kerbA: "#00f0ff",
+        kerbB: "#ff2e97",
+        barrier: "#040710",
+        accent: "#00f0ff",
+      },
+      controlPoints: [
+        { x: 0, y: 0 },
+        { x: 640, y: 0 },
+        { x: 1020, y: 220 },
+        { x: 980, y: 600 },
+        { x: 540, y: 780 },
+        { x: -40, y: 720 },
+        { x: -580, y: 760 },
+        { x: -960, y: 520 },
+        { x: -920, y: 140 },
+        { x: -500, y: -10 },
+      ],
+      boostIndices: [0.08, 0.33, 0.58, 0.84],
+    },
     circuit: {
       id: "circuit",
       name: "Apex Circuit",
-      roadWidth: 165,
+      roadWidth: 170,
       theme: {
-        ground: "#15251f",
-        groundAlt: "#1a2f27",
-        road: "#2b323d",
-        roadLine: "rgba(255,255,255,0.22)",
-        kerbA: "#ef4444",
+        ground: "#08141c",
+        groundAlt: "#0e2230",
+        road: "#1a2333",
+        roadLine: "rgba(0,240,255,0.28)",
+        kerbA: "#22f59a",
         kerbB: "#f8fafc",
-        barrier: "#0f172a",
-        accent: "#00e5ff",
+        barrier: "#060c14",
+        accent: "#22f59a",
       },
       controlPoints: [
         { x: 0, y: 0 },
@@ -182,16 +210,16 @@
     canyon: {
       id: "canyon",
       name: "Hairpin Canyon",
-      roadWidth: 150,
+      roadWidth: 156,
       theme: {
-        ground: "#2d1d17",
-        groundAlt: "#3a261d",
-        road: "#2c2a2e",
-        roadLine: "rgba(255,214,153,0.26)",
-        kerbA: "#f59e0b",
-        kerbB: "#fef3c7",
-        barrier: "#1c120d",
-        accent: "#fb923c",
+        ground: "#180c1c",
+        groundAlt: "#26122c",
+        road: "#1e1a2e",
+        roadLine: "rgba(255,184,0,0.32)",
+        kerbA: "#ffb800",
+        kerbB: "#ff2e97",
+        barrier: "#0d0610",
+        accent: "#ffb800",
       },
       controlPoints: [
         { x: 0, y: 0 },
@@ -208,34 +236,6 @@
         { x: -620, y: 140 },
       ],
       boostIndices: [0.12, 0.36, 0.64, 0.88],
-    },
-    speedway: {
-      id: "speedway",
-      name: "Neon Speedway",
-      roadWidth: 190,
-      theme: {
-        ground: "#0c1120",
-        groundAlt: "#111930",
-        road: "#1f2738",
-        roadLine: "rgba(0,229,255,0.28)",
-        kerbA: "#00e5ff",
-        kerbB: "#ff4d8d",
-        barrier: "#070b14",
-        accent: "#ff4d8d",
-      },
-      controlPoints: [
-        { x: 0, y: 0 },
-        { x: 640, y: 0 },
-        { x: 1020, y: 220 },
-        { x: 980, y: 600 },
-        { x: 540, y: 780 },
-        { x: -40, y: 720 },
-        { x: -580, y: 760 },
-        { x: -960, y: 520 },
-        { x: -920, y: 140 },
-        { x: -500, y: -10 },
-      ],
-      boostIndices: [0.08, 0.33, 0.58, 0.84],
     },
   };
 
@@ -283,8 +283,7 @@
         const p2 = ctrl[(i + 1) % n];
         const p3 = ctrl[(i + 2) % n];
         for (let s = 0; s < samplesPerSeg; s++) {
-          const pt = catmullRom(p0, p1, p2, p3, s / samplesPerSeg);
-          this.points.push(pt);
+          this.points.push(catmullRom(p0, p1, p2, p3, s / samplesPerSeg));
         }
       }
 
@@ -339,9 +338,36 @@
       };
     }
 
-    getStartPose() {
+    getPointAtDistance(d) {
+      const len = this.totalLength;
+      const wrapped = ((d % len) + len) % len;
+      let idx = 0;
+      while (idx < this.cumLen.length - 1 && this.cumLen[idx + 1] < wrapped) {
+        idx++;
+      }
+      const next = (idx + 1) % this.points.length;
+      const a = this.points[idx];
+      const b = this.points[next];
+      const segStart = this.cumLen[idx];
+      const segEnd = next === 0 ? len : this.cumLen[next];
+      const u = Utils.clamp((wrapped - segStart) / (segEnd - segStart || 1), 0, 1);
+      return {
+        x: Utils.lerp(a.x, b.x, u),
+        y: Utils.lerp(a.y, b.y, u),
+        angle: Utils.lerpAngle(a.angle, b.angle, u),
+        nx: Utils.lerp(a.nx, b.nx, u),
+        ny: Utils.lerp(a.ny, b.ny, u),
+        progress: wrapped / len,
+      };
+    }
+
+    getStartPose(laneOffset = 0) {
       const p = this.points[0];
-      return { x: p.x, y: p.y, angle: p.angle };
+      return {
+        x: p.x + p.nx * laneOffset,
+        y: p.y + p.ny * laneOffset,
+        angle: p.angle,
+      };
     }
   }
 
@@ -355,8 +381,7 @@
     load(trackId) {
       try {
         const raw = localStorage.getItem(this.key(trackId));
-        if (!raw) return null;
-        return JSON.parse(raw);
+        return raw ? JSON.parse(raw) : null;
       } catch {
         return null;
       }
@@ -374,14 +399,12 @@
     constructor() {
       this.samples = [];
       this.recordTimer = 0;
-      this.interval = 0.04; // 25 Hz
+      this.interval = 0.04;
     }
-
     reset() {
       this.samples = [];
       this.recordTimer = 0;
     }
-
     record(t, car, force = false) {
       if (!force && t - this.recordTimer < this.interval && this.samples.length > 0) return;
       this.recordTimer = t;
@@ -393,7 +416,6 @@
         car.boosting ? 1 : 0,
       ]);
     }
-
     export() {
       return this.samples.slice();
     }
@@ -401,19 +423,16 @@
 
   class GhostPlayer {
     constructor(samples) {
-      this.samples = samples || [];
-      this.active = this.samples.length >= 2;
-      this.x = 0;
-      this.y = 0;
-      this.angle = 0;
-      this.boosting = false;
-      this.lastIdx = 0;
+      this.load(samples);
     }
-
     load(samples) {
       this.samples = samples || [];
       this.active = this.samples.length >= 2;
       this.lastIdx = 0;
+      this.x = 0;
+      this.y = 0;
+      this.angle = 0;
+      this.boosting = false;
       if (this.active) {
         const s = this.samples[0];
         this.x = s[1];
@@ -422,7 +441,6 @@
         this.boosting = Boolean(s[4]);
       }
     }
-
     update(t) {
       if (!this.active) return;
       const arr = this.samples;
@@ -434,17 +452,13 @@
         this.boosting = Boolean(last[4]);
         return;
       }
-
       let i = this.lastIdx;
       while (i < arr.length - 2 && arr[i + 1][0] < t) i++;
       while (i > 0 && arr[i][0] > t) i--;
       this.lastIdx = i;
-
       const a = arr[i];
       const b = arr[i + 1];
-      const span = b[0] - a[0] || 0.001;
-      const u = Utils.clamp((t - a[0]) / span, 0, 1);
-
+      const u = Utils.clamp((t - a[0]) / (b[0] - a[0] || 0.001), 0, 1);
       this.x = Utils.lerp(a[1], b[1], u);
       this.y = Utils.lerp(a[2], b[2], u);
       this.angle = Utils.lerpAngle(a[3], b[3], u);
@@ -453,17 +467,65 @@
   }
 
   /* ------------------------------------------------------------------------
-     Input Manager (Keyboard + Touch)
+     AI Rival Car (Always races alongside the player)
+     ------------------------------------------------------------------------ */
+  class AICar {
+    constructor(track) {
+      this.reset(track);
+    }
+
+    reset(track) {
+      this.distance = 0;
+      this.lap = 1;
+      this.speed = 0;
+      this.boosting = false;
+      this.laneOffset = 34;
+      const pose = track.getStartPose(this.laneOffset);
+      this.x = pose.x;
+      this.y = pose.y;
+      this.angle = pose.angle;
+      this.finished = false;
+    }
+
+    update(dt, track) {
+      if (this.finished) return;
+      const lookAhead = track.getPointAtDistance(this.distance + 110);
+      const curr = track.getPointAtDistance(this.distance);
+      let angleDiff = Math.abs(lookAhead.angle - curr.angle);
+      while (angleDiff > Math.PI) angleDiff = Math.abs(angleDiff - Math.PI * 2);
+
+      // Slow down slightly in sharp corners, boost on straights
+      const isStraight = angleDiff < 0.14;
+      const targetSpeed = isStraight ? 505 : Utils.lerp(450, 320, Utils.clamp(angleDiff / 0.85, 0, 1));
+      this.boosting = isStraight && this.speed > 430;
+      this.speed = Utils.lerp(this.speed, targetSpeed, 1 - Math.exp(-3.4 * dt));
+
+      this.distance += this.speed * dt;
+      const completedLaps = Math.floor(this.distance / track.totalLength);
+      this.lap = completedLaps + 1;
+      if (this.lap > TOTAL_LAPS) {
+        this.lap = TOTAL_LAPS;
+        this.finished = true;
+      }
+
+      const wave = Math.sin(this.distance * 0.0022) * 18;
+      const pose = track.getPointAtDistance(this.distance);
+      this.x = pose.x + pose.nx * (this.laneOffset * 0.6 + wave);
+      this.y = pose.y + pose.ny * (this.laneOffset * 0.6 + wave);
+      this.angle = pose.angle;
+    }
+
+    getTotalProgress(track) {
+      return this.distance / track.totalLength;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Input Manager
      ------------------------------------------------------------------------ */
   class InputManager {
     constructor() {
-      this.keys = {
-        up: false,
-        down: false,
-        left: false,
-        right: false,
-        nitro: false,
-      };
+      this.keys = { up: false, down: false, left: false, right: false, nitro: false };
       this.onRestart = null;
       this.onPause = null;
       this.onMute = null;
@@ -485,7 +547,6 @@
         ShiftLeft: "nitro",
         ShiftRight: "nitro",
       };
-
       window.addEventListener("keydown", (e) => {
         if (map[e.code]) {
           this.keys[map[e.code]] = true;
@@ -498,13 +559,9 @@
           this.onMute();
         }
       });
-
       window.addEventListener("keyup", (e) => {
-        if (map[e.code]) {
-          this.keys[map[e.code]] = false;
-        }
+        if (map[e.code]) this.keys[map[e.code]] = false;
       });
-
       window.addEventListener("blur", () => {
         Object.keys(this.keys).forEach((k) => (this.keys[k] = false));
       });
@@ -518,7 +575,6 @@
         ["touch-brake", "down"],
         ["touch-nitro", "nitro"],
       ];
-
       bindings.forEach(([id, key]) => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -549,16 +605,13 @@
     constructor() {
       this.items = [];
     }
-
     clear() {
       this.items = [];
     }
-
     spawn(x, y, vx, vy, color, size, life) {
       if (this.items.length > 260) this.items.shift();
       this.items.push({ x, y, vx, vy, color, size, life, maxLife: life });
     }
-
     update(dt) {
       for (let i = this.items.length - 1; i >= 0; i--) {
         const p = this.items[i];
@@ -570,7 +623,6 @@
         if (p.life <= 0) this.items.splice(i, 1);
       }
     }
-
     draw(ctx) {
       for (let i = 0; i < this.items.length; i++) {
         const p = this.items[i];
@@ -589,22 +641,19 @@
     constructor() {
       this.marks = [];
     }
-
     clear() {
       this.marks = [];
     }
-
-    add(x1, y1, x2, y2, alpha = 0.25) {
+    add(x1, y1, x2, y2, color = "rgba(0, 240, 255, 0.22)") {
       if (this.marks.length > 420) this.marks.shift();
-      this.marks.push({ x1, y1, x2, y2, alpha });
+      this.marks.push({ x1, y1, x2, y2, color });
     }
-
     draw(ctx) {
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 4.5;
       ctx.lineCap = "round";
       for (let i = 0; i < this.marks.length; i++) {
         const m = this.marks[i];
-        ctx.strokeStyle = `rgba(10, 10, 12, ${m.alpha})`;
+        ctx.strokeStyle = m.color;
         ctx.beginPath();
         ctx.moveTo(m.x1, m.y1);
         ctx.lineTo(m.x2, m.y2);
@@ -614,13 +663,11 @@
   }
 
   /* ------------------------------------------------------------------------
-     Car Entity
+     Car Entity (Player + Reusable Renderer for AI & Ghost)
      ------------------------------------------------------------------------ */
   class Car {
     constructor(x, y, angle) {
       this.reset(x, y, angle);
-      this.length = 44;
-      this.width = 24;
     }
 
     reset(x, y, angle) {
@@ -634,6 +681,7 @@
       this.boosting = false;
       this.drifting = false;
       this.offRoad = false;
+      this.hitBoostPad = false;
       this.lastRearL = null;
       this.lastRearR = null;
       this.topSpeedKmh = 0;
@@ -648,33 +696,29 @@
       let forwardVel = this.vx * fx + this.vy * fy;
       let lateralVel = this.vx * rx + this.vy * ry;
 
-      // Closest track check
       const closest = track.getClosestPoint(this.x, this.y);
       this.offRoad = closest.dist > track.halfWidth - 6;
 
-      // Boost pad check
+      this.hitBoostPad = false;
       for (let i = 0; i < track.boostPads.length; i++) {
         const pad = track.boostPads[i];
         if (Utils.dist(this.x, this.y, pad.x, pad.y) < pad.radius) {
           forwardVel = Math.max(forwardVel, 620);
-          this.nitro = Math.min(100, this.nitro + 22 * dt);
-          this.boosting = true;
+          this.nitro = Math.min(100, this.nitro + 24 * dt);
+          this.hitBoostPad = true;
         }
       }
 
-      // Nitro logic
       const wantsNitro = input.nitro && this.nitro > 4 && input.up;
-      this.boosting = wantsNitro;
+      this.boosting = wantsNitro || this.hitBoostPad;
       if (wantsNitro) {
         this.nitro = Math.max(0, this.nitro - 38 * dt);
       } else {
-        const recharge = this.drifting ? 22 : 10;
-        this.nitro = Math.min(100, this.nitro + recharge * dt);
+        this.nitro = Math.min(100, this.nitro + (this.drifting ? 22 : 10) * dt);
       }
 
-      // Acceleration / braking
-      const maxSpeed = (this.offRoad ? 310 : 540) + (this.boosting ? 210 : 0);
-      const accel = (this.offRoad ? 360 : 580) + (this.boosting ? 380 : 0);
+      const maxSpeed = (this.offRoad ? 315 : 545) + (this.boosting ? 215 : 0);
+      const accel = (this.offRoad ? 360 : 590) + (this.boosting ? 390 : 0);
 
       if (input.up) {
         forwardVel += accel * dt;
@@ -685,22 +729,17 @@
         forwardVel *= Math.pow(0.28, dt);
       }
 
-      // Drag
       forwardVel = Utils.clamp(forwardVel, -200, maxSpeed);
 
-      // Steering (scales with speed)
       const steerInput = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       const speedFactor = Utils.clamp(Math.abs(forwardVel) / 160, 0, 1);
       const reverseDir = forwardVel >= -10 ? 1 : -1;
-      const turnRate = 3.15 * speedFactor * reverseDir;
-      this.angle += steerInput * turnRate * dt;
+      this.angle += steerInput * 3.15 * speedFactor * reverseDir * dt;
 
-      // Lateral grip (drift feel)
       const grip = this.offRoad ? 5.2 : input.down ? 4.5 : 8.5;
       lateralVel *= Math.exp(-grip * dt);
       this.drifting = Math.abs(lateralVel) > 65 && Math.abs(forwardVel) > 150;
 
-      // Recombine velocity
       const nfx = Math.cos(this.angle);
       const nfy = Math.sin(this.angle);
       const nrx = -nfy;
@@ -711,7 +750,6 @@
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 
-      // Soft outer barrier collision
       const afterClosest = track.getClosestPoint(this.x, this.y);
       const maxOffset = track.halfWidth + 52;
       if (afterClosest.dist > maxOffset) {
@@ -729,15 +767,15 @@
       const kmh = Math.round(this.speed * 0.42);
       if (kmh > this.topSpeedKmh) this.topSpeedKmh = kmh;
 
-      // Skid marks & particles
       const rearX = this.x - nfx * 15;
       const rearY = this.y - nfy * 15;
       const rearL = { x: rearX - nrx * 9, y: rearY - nry * 9 };
       const rearR = { x: rearX + nrx * 9, y: rearY + nry * 9 };
 
       if ((this.drifting || this.offRoad) && this.lastRearL && this.lastRearR) {
-        skids.add(this.lastRearL.x, this.lastRearL.y, rearL.x, rearL.y, this.offRoad ? 0.14 : 0.28);
-        skids.add(this.lastRearR.x, this.lastRearR.y, rearR.x, rearR.y, this.offRoad ? 0.14 : 0.28);
+        const markColor = this.offRoad ? "rgba(255,46,151,0.16)" : "rgba(0,240,255,0.22)";
+        skids.add(this.lastRearL.x, this.lastRearL.y, rearL.x, rearL.y, markColor);
+        skids.add(this.lastRearR.x, this.lastRearR.y, rearR.x, rearR.y, markColor);
       }
       this.lastRearL = rearL;
       this.lastRearR = rearR;
@@ -746,9 +784,9 @@
         particles.spawn(
           rearX + (Math.random() - 0.5) * 6,
           rearY + (Math.random() - 0.5) * 6,
-          -nfx * 140 + (Math.random() - 0.5) * 50,
-          -nfy * 140 + (Math.random() - 0.5) * 50,
-          Math.random() > 0.4 ? "#00e5ff" : "#ffffff",
+          -nfx * 150 + (Math.random() - 0.5) * 50,
+          -nfy * 150 + (Math.random() - 0.5) * 50,
+          Math.random() > 0.35 ? "#00f0ff" : "#ffffff",
           5 + Math.random() * 3,
           0.22 + Math.random() * 0.12
         );
@@ -758,9 +796,9 @@
           rearY + (Math.random() - 0.5) * 14,
           (Math.random() - 0.5) * 40,
           (Math.random() - 0.5) * 40,
-          "rgba(220,230,240,0.65)",
+          "rgba(0,240,255,0.5)",
           4 + Math.random() * 3,
-          0.35
+          0.32
         );
       }
 
@@ -768,41 +806,48 @@
     }
 
     draw(ctx, options = {}) {
-      const { ghost = false, bodyColor = "#ff4d4d", accentColor = "#ffffff", x = this.x, y = this.y, angle = this.angle, boosting = this.boosting } = options;
+      const {
+        ghost = false,
+        bodyColor = "#00f0ff",
+        accentColor = "#ffffff",
+        glowColor = "rgba(0,240,255,0.55)",
+        x = this.x,
+        y = this.y,
+        angle = this.angle,
+        boosting = this.boosting,
+        label = "",
+      } = options;
 
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
 
       if (ghost) {
-        ctx.globalAlpha = 0.5;
-        ctx.shadowColor = "#00e5ff";
-        ctx.shadowBlur = 18;
-      } else {
-        // Ground shadow
-        ctx.fillStyle = "rgba(0,0,0,0.38)";
-        this._roundRect(ctx, -20, -10, 44, 24, 7);
-        ctx.fill();
+        ctx.globalAlpha = 0.42;
       }
 
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = ghost ? 18 : 16;
+
       // Wheels
-      ctx.fillStyle = ghost ? "#00e5ff" : "#11161f";
+      ctx.fillStyle = "#090d16";
       ctx.fillRect(-15, -13, 11, 4);
       ctx.fillRect(-15, 9, 11, 4);
       ctx.fillRect(7, -13, 11, 4);
       ctx.fillRect(7, 9, 11, 4);
 
-      // Chassis
-      ctx.fillStyle = ghost ? "#00e5ff" : bodyColor;
+      // Futuristic Chassis
+      ctx.fillStyle = bodyColor;
       this._roundRect(ctx, -22, -11, 44, 22, 6);
       ctx.fill();
 
       // Racing stripe
-      ctx.fillStyle = ghost ? "#e0f2fe" : accentColor;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = accentColor;
       ctx.fillRect(-20, -2.5, 40, 5);
 
-      // Windshield / cabin
-      ctx.fillStyle = ghost ? "rgba(8,47,73,0.85)" : "#0f172a";
+      // Cockpit
+      ctx.fillStyle = "#050914";
       this._roundRect(ctx, -7, -8, 16, 16, 4);
       ctx.fill();
 
@@ -811,18 +856,26 @@
       ctx.fillRect(19, -8, 3, 4);
       ctx.fillRect(19, 4, 3, 4);
 
-      // Nitro glow exhaust
+      // Thruster flame
       if (boosting) {
-        ctx.fillStyle = ghost ? "#38bdf8" : "#00e5ff";
+        ctx.fillStyle = ghost ? "#00f0ff" : bodyColor;
         ctx.beginPath();
         ctx.moveTo(-22, -5);
-        ctx.lineTo(-36 - Math.random() * 10, 0);
+        ctx.lineTo(-38 - Math.random() * 10, 0);
         ctx.lineTo(-22, 5);
         ctx.closePath();
         ctx.fill();
       }
-
       ctx.restore();
+
+      if (label) {
+        ctx.save();
+        ctx.font = "800 10px Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = bodyColor;
+        ctx.fillText(label, x, y - 22);
+        ctx.restore();
+      }
     }
 
     _roundRect(ctx, x, y, w, h, r) {
@@ -845,7 +898,7 @@
       this.ctx = canvas.getContext("2d");
     }
 
-    render(track, car, ghost) {
+    render(track, car, aiCar, ghost) {
       const ctx = this.ctx;
       const w = this.canvas.width;
       const h = this.canvas.height;
@@ -858,7 +911,7 @@
       const oy = (h - (b.maxY - b.minY) * scale) / 2 - b.minY * scale;
 
       ctx.save();
-      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.strokeStyle = "rgba(0,240,255,0.28)";
       ctx.lineWidth = 8;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
@@ -872,23 +925,22 @@
       ctx.closePath();
       ctx.stroke();
 
-      // Start marker
-      const sp = track.points[0];
-      ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.arc(sp.x * scale + ox, sp.y * scale + oy, 3, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Ghost dot
+      // Ghost copy dot
       if (ghost && ghost.active) {
-        ctx.fillStyle = "#00e5ff";
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
         ctx.beginPath();
-        ctx.arc(ghost.x * scale + ox, ghost.y * scale + oy, 4.5, 0, Math.PI * 2);
+        ctx.arc(ghost.x * scale + ox, ghost.y * scale + oy, 3.5, 0, Math.PI * 2);
         ctx.fill();
       }
 
+      // AI rival dot
+      ctx.fillStyle = "#ff2e97";
+      ctx.beginPath();
+      ctx.arc(aiCar.x * scale + ox, aiCar.y * scale + oy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
       // Player dot
-      ctx.fillStyle = "#ff4d4d";
+      ctx.fillStyle = "#00f0ff";
       ctx.beginPath();
       ctx.arc(car.x * scale + ox, car.y * scale + oy, 5, 0, Math.PI * 2);
       ctx.fill();
@@ -914,22 +966,25 @@
       this.recorder = new GhostRecorder();
       this.ghost = new GhostPlayer([]);
 
-      this.selectedTrackId = "circuit";
+      this.selectedTrackId = "speedway";
       this.track = new Track(TRACK_DEFS[this.selectedTrackId]);
-      const start = this.track.getStartPose();
+      const start = this.track.getStartPose(-28);
       this.car = new Car(start.x, start.y, start.angle);
+      this.aiCar = new AICar(this.track);
 
       this.state = "menu"; // menu | countdown | racing | paused | finished
       this.camera = { x: start.x, y: start.y, shake: 0 };
 
       this.lap = 1;
-      this.checkpointMask = 0; // bitmask for 3 sectors
+      this.score = 0;
+      this.checkpointMask = 0;
       this.raceTime = 0;
       this.lapStartTime = 0;
       this.bestLapThisRace = Infinity;
       this.countdownTimer = 0;
       this.lastCountdownDigit = -1;
       this.savedRecord = GhostStorage.load(this.selectedTrackId);
+      this.wasAheadOfAI = true;
 
       this.lastFrameTime = 0;
       this.accumulator = 0;
@@ -950,6 +1005,7 @@
     _cacheUI() {
       this.ui = {
         hud: document.getElementById("hud"),
+        hudScore: document.getElementById("hud-score"),
         hudLap: document.getElementById("hud-lap"),
         hudTime: document.getElementById("hud-time"),
         hudDelta: document.getElementById("hud-delta"),
@@ -964,6 +1020,7 @@
         countdownText: document.getElementById("countdown-text"),
         finishBadge: document.getElementById("finish-badge"),
         finishTitle: document.getElementById("finish-title"),
+        statScore: document.getElementById("stat-score"),
         statTotal: document.getElementById("stat-total"),
         statBestLap: document.getElementById("stat-best-lap"),
         statTopSpeed: document.getElementById("stat-top-speed"),
@@ -980,25 +1037,28 @@
           btn.classList.add("active");
           this.selectedTrackId = btn.dataset.track;
           this.track = new Track(TRACK_DEFS[this.selectedTrackId]);
-          const start = this.track.getStartPose();
+          const start = this.track.getStartPose(-28);
           this.car.reset(start.x, start.y, start.angle);
+          this.aiCar.reset(this.track);
           this.camera.x = start.x;
           this.camera.y = start.y;
           this.savedRecord = GhostStorage.load(this.selectedTrackId);
         });
       });
 
-      document.getElementById("btn-start").addEventListener("click", () => {
+      const launch = () => {
         this.sound.unlock();
         this.startRace();
-      });
+      };
 
+      document.getElementById("btn-start").addEventListener("click", launch);
+      document.getElementById("btn-bar-start").addEventListener("click", launch);
       document.getElementById("btn-pause").addEventListener("click", () => this.togglePause());
       document.getElementById("btn-resume").addEventListener("click", () => this.togglePause());
-      document.getElementById("btn-restart").addEventListener("click", () => this.startRace());
-      document.getElementById("btn-pause-restart").addEventListener("click", () => this.startRace());
+      document.getElementById("btn-restart").addEventListener("click", launch);
+      document.getElementById("btn-pause-restart").addEventListener("click", launch);
       document.getElementById("btn-pause-menu").addEventListener("click", () => this.showMenu());
-      document.getElementById("btn-race-again").addEventListener("click", () => this.startRace());
+      document.getElementById("btn-race-again").addEventListener("click", launch);
       document.getElementById("btn-finish-menu").addEventListener("click", () => this.showMenu());
       document.getElementById("btn-mute").addEventListener("click", () => this._toggleMute());
 
@@ -1016,8 +1076,9 @@
 
     _resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const rect = this.canvas.parentElement.getBoundingClientRect();
+      const w = Math.max(1, rect.width);
+      const h = Math.max(1, rect.height);
       this.canvas.width = Math.floor(w * dpr);
       this.canvas.height = Math.floor(h * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1037,8 +1098,9 @@
 
     startRace() {
       this.track = new Track(TRACK_DEFS[this.selectedTrackId]);
-      const start = this.track.getStartPose();
+      const start = this.track.getStartPose(-28);
       this.car.reset(start.x, start.y, start.angle);
+      this.aiCar.reset(this.track);
       this.camera.x = start.x;
       this.camera.y = start.y;
       this.camera.shake = 0;
@@ -1050,12 +1112,14 @@
       this.ghost.load(this.savedRecord ? this.savedRecord.ghost : []);
 
       this.lap = 1;
+      this.score = 0;
       this.checkpointMask = 0;
       this.raceTime = 0;
       this.lapStartTime = 0;
       this.bestLapThisRace = Infinity;
       this.countdownTimer = 2.6;
       this.lastCountdownDigit = 4;
+      this.wasAheadOfAI = true;
       this.state = "countdown";
 
       this.ui.menuOverlay.classList.add("hidden");
@@ -1083,6 +1147,9 @@
       this.sound.finishFanfare();
       this.recorder.record(this.raceTime, this.car, true);
 
+      const beatAI = this.aiCar.getTotalProgress(this.track) < TOTAL_LAPS;
+      if (beatAI) this.score += 1000;
+
       const prevBest = this.savedRecord ? this.savedRecord.bestTotal : Infinity;
       const isNewRecord = this.raceTime < prevBest;
       const prevBestLap = this.savedRecord ? this.savedRecord.bestLap : Infinity;
@@ -1101,19 +1168,20 @@
 
       this.ui.hud.classList.add("hidden");
       this.ui.finishOverlay.classList.remove("hidden");
-      this.ui.finishBadge.textContent = isNewRecord ? "NEW RIVAL COPY SAVED" : "RACE COMPLETE";
-      this.ui.finishTitle.textContent = isNewRecord ? "NEW RECORD!" : "FINISH!";
+      this.ui.finishBadge.textContent = isNewRecord ? "NEW RIVAL COPY SAVED" : beatAI ? "1ST PLACE VICTORY" : "RACE COMPLETE";
+      this.ui.finishTitle.textContent = beatAI ? "YOU WIN!" : "FINISH!";
+      this.ui.statScore.textContent = Math.round(this.score).toLocaleString();
       this.ui.statTotal.textContent = Utils.formatTime(this.raceTime);
       this.ui.statBestLap.textContent = Utils.formatTime(this.bestLapThisRace);
       this.ui.statTopSpeed.textContent = `${this.car.topSpeedKmh} KM/H`;
 
       if (Number.isFinite(prevBest)) {
         const diff = this.raceTime - prevBest;
-        this.ui.statRival.textContent = Utils.formatDelta(diff);
-        this.ui.statRival.style.color = diff <= 0 ? "#34d399" : "#f87171";
+        this.ui.statRival.textContent = `${beatAI ? "BEAT AI" : "AI WON"} • ${Utils.formatDelta(diff)} vs Copy`;
+        this.ui.statRival.style.color = beatAI ? "#22f59a" : "#ff2e97";
       } else {
-        this.ui.statRival.textContent = "FIRST RUN";
-        this.ui.statRival.style.color = "#00e5ff";
+        this.ui.statRival.textContent = beatAI ? "BEAT AI RIVAL (+1000)" : "AI RIVAL FINISHED FIRST";
+        this.ui.statRival.style.color = beatAI ? "#22f59a" : "#ff2e97";
       }
     }
 
@@ -1157,21 +1225,30 @@
         }
       );
 
+      this.aiCar.update(dt, this.track);
       this.recorder.record(this.raceTime, this.car);
       this.ghost.update(this.raceTime);
       this.particles.update(dt);
 
-      // Engine audio
+      // Score accumulation
+      this.score += (this.car.speed * 0.08 + (this.car.drifting ? 45 : 0) + (this.car.boosting ? 60 : 0)) * dt;
+      if (this.car.hitBoostPad) this.score += 120 * dt;
+
+      const playerProg = (this.lap - 1) + closest.progress;
+      const aiProg = this.aiCar.getTotalProgress(this.track);
+      const isAhead = playerProg >= aiProg;
+      if (isAhead && !this.wasAheadOfAI) this.score += 250;
+      this.wasAheadOfAI = isAhead;
+
       this.sound.updateEngine(Utils.clamp(this.car.speed / 550, 0, 1), true, this.car.boosting);
 
-      // Camera follow with look-ahead
       const lookX = this.car.x + this.car.vx * 0.24;
       const lookY = this.car.y + this.car.vy * 0.24;
       this.camera.x = Utils.lerp(this.camera.x, lookX, 1 - Math.exp(-7 * dt));
       this.camera.y = Utils.lerp(this.camera.y, lookY, 1 - Math.exp(-7 * dt));
       this.camera.shake *= Math.exp(-12 * dt);
 
-      // Checkpoint & Lap logic
+      // Checkpoints & Laps
       const p = closest.progress;
       if (p > 0.22 && p < 0.45) this.checkpointMask |= 1;
       if (p > 0.5 && p < 0.72) this.checkpointMask |= 2;
@@ -1182,6 +1259,7 @@
         this.lapStartTime = this.raceTime;
         if (lapTime < this.bestLapThisRace) this.bestLapThisRace = lapTime;
         this.checkpointMask = 0;
+        this.score += 500;
 
         if (this.lap >= TOTAL_LAPS) {
           this._finishRace();
@@ -1191,37 +1269,31 @@
         }
       }
 
-      this._updateHUD();
+      this._updateHUD(closest.progress);
     }
 
-    _updateHUD() {
+    _updateHUD(progress = 0) {
+      this.ui.hudScore.textContent = Math.round(this.score).toLocaleString();
       this.ui.hudLap.textContent = `${this.lap}/${TOTAL_LAPS}`;
       this.ui.hudTime.textContent = Utils.formatTime(this.raceTime);
       this.ui.hudSpeed.textContent = String(Math.round(this.car.speed * 0.42));
       this.ui.hudNitroFill.style.width = `${Math.round(this.car.nitro)}%`;
 
+      const playerProg = (this.lap - 1) + progress;
+      const aiProg = this.aiCar.getTotalProgress(this.track);
+      const isAhead = playerProg >= aiProg;
+      this.ui.hudRivalStatus.textContent = isAhead ? "1ST" : "2ND";
+      this.ui.hudRivalStatus.style.color = isAhead ? "#22f59a" : "#ff2e97";
+
       if (this.savedRecord && Number.isFinite(this.savedRecord.bestTotal)) {
         this.ui.hudBest.textContent = `BEST ${Utils.formatTime(this.savedRecord.bestTotal)}`;
-        const playerClosest = this.track.getClosestPoint(this.car.x, this.car.y);
-        const ghostClosest = this.track.getClosestPoint(this.ghost.x, this.ghost.y);
-        const playerProg = (this.lap - 1) + playerClosest.progress;
         const ghostRatio = Utils.clamp(this.raceTime / this.savedRecord.bestTotal, 0, 1);
-        const ghostProg = ghostRatio * TOTAL_LAPS;
-        const isAhead = playerProg >= ghostProg - 0.01;
-        this.ui.hudRivalStatus.textContent = isAhead ? "1st (Ahead)" : "2nd (Behind)";
-        this.ui.hudRivalStatus.style.color = isAhead ? "#34d399" : "#f87171";
-
-        const estDelta = (ghostProg - playerProg) * (this.savedRecord.bestTotal / TOTAL_LAPS);
+        const estDelta = (ghostRatio * TOTAL_LAPS - playerProg) * (this.savedRecord.bestTotal / TOTAL_LAPS);
         this.ui.hudDelta.classList.remove("hidden", "ahead", "behind");
-        this.ui.hudDelta.textContent = Utils.formatDelta(estDelta);
+        this.ui.hudDelta.textContent = `COPY ${Utils.formatDelta(estDelta)}`;
         this.ui.hudDelta.classList.add(estDelta <= 0 ? "ahead" : "behind");
-
-        // Suppress unused lint warning for ghostClosest
-        void ghostClosest;
       } else {
         this.ui.hudBest.textContent = "BEST --:--.--";
-        this.ui.hudRivalStatus.textContent = "NO COPY YET";
-        this.ui.hudRivalStatus.style.color = "#00e5ff";
         this.ui.hudDelta.classList.add("hidden");
       }
     }
@@ -1238,7 +1310,7 @@
       const shakeY = (Math.random() - 0.5) * this.camera.shake;
       ctx.translate(this.viewW / 2 - this.camera.x + shakeX, this.viewH / 2 - this.camera.y + shakeY);
 
-      // Subtle background grid for speed perception
+      // Neon grid floor
       ctx.strokeStyle = t.groundAlt;
       ctx.lineWidth = 2;
       const grid = 120;
@@ -1257,7 +1329,6 @@
       }
       ctx.stroke();
 
-      // Track path helper
       const tracePath = () => {
         ctx.beginPath();
         this.track.points.forEach((p, idx) => {
@@ -1270,13 +1341,13 @@
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
 
-      // Outer barrier shadow
+      // Outer neon barrier
       tracePath();
       ctx.strokeStyle = t.barrier;
       ctx.lineWidth = this.track.roadWidth + 46;
       ctx.stroke();
 
-      // Kerbs (red/white stripes)
+      // Kerbs
       tracePath();
       ctx.strokeStyle = t.kerbB;
       ctx.lineWidth = this.track.roadWidth + 22;
@@ -1295,7 +1366,7 @@
       ctx.lineWidth = this.track.roadWidth;
       ctx.stroke();
 
-      // Center dashed line
+      // Center line
       tracePath();
       ctx.strokeStyle = t.roadLine;
       ctx.lineWidth = 4;
@@ -1314,7 +1385,7 @@
       const cellH = this.track.roadWidth / cols;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#111827";
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#0b1120";
           ctx.fillRect(-cellW + r * cellW, -this.track.halfWidth + c * cellH, cellW, cellH);
         }
       }
@@ -1325,9 +1396,9 @@
         ctx.save();
         ctx.translate(pad.x, pad.y);
         ctx.rotate(pad.angle);
-        ctx.fillStyle = "rgba(0, 229, 255, 0.2)";
+        ctx.fillStyle = "rgba(0, 240, 255, 0.2)";
         ctx.fillRect(-28, -22, 56, 44);
-        ctx.strokeStyle = "#00e5ff";
+        ctx.strokeStyle = "#00f0ff";
         ctx.lineWidth = 4;
         for (let i = -12; i <= 12; i += 12) {
           ctx.beginPath();
@@ -1339,32 +1410,48 @@
         ctx.restore();
       });
 
-      // Skid marks & particles
       this.skids.draw(ctx);
       this.particles.draw(ctx);
 
-      // Rival Copy Ghost Car
+      // Ghost Rival Copy
       if (this.ghost.active && this.state !== "menu") {
         this.car.draw(ctx, {
           ghost: true,
+          bodyColor: "#e2e8f0",
+          accentColor: "#00f0ff",
+          glowColor: "rgba(0,240,255,0.65)",
           x: this.ghost.x,
           y: this.ghost.y,
           angle: this.ghost.angle,
           boosting: this.ghost.boosting,
+          label: "COPY",
         });
       }
 
+      // AI Rival Car
+      this.car.draw(ctx, {
+        bodyColor: "#ff2e97",
+        accentColor: "#ffb800",
+        glowColor: "rgba(255,46,151,0.7)",
+        x: this.aiCar.x,
+        y: this.aiCar.y,
+        angle: this.aiCar.angle,
+        boosting: this.aiCar.boosting,
+        label: this.state === "menu" ? "AI RIVAL" : "RIVAL",
+      });
+
       // Player Car
       this.car.draw(ctx, {
-        bodyColor: "#ff4d4d",
+        bodyColor: "#00f0ff",
         accentColor: "#ffffff",
+        glowColor: "rgba(0,240,255,0.75)",
+        label: "YOU",
       });
 
       ctx.restore();
 
-      // Minimap
       if (this.state === "racing" || this.state === "countdown" || this.state === "paused") {
-        this.minimap.render(this.track, this.car, this.ghost);
+        this.minimap.render(this.track, this.car, this.aiCar, this.ghost);
       }
     }
 

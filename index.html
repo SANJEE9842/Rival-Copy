@@ -3,38 +3,57 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Rival Copy — 2D Ghost Racing</title>
-  <meta name="description" content="A fast-paced 2D HTML5 top-down racing game where every lap spawns a Rival Copy ghost of your best run." />
+  <title>RIVAL COPY — Futuristic Neon Arcade Racing</title>
+  <meta name="description" content="RIVAL COPY — a futuristic neon arcade 2D racing game with an AI rival car and ghost copy replay." />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="game-root" class="game-root">
-    <canvas id="game-canvas" aria-label="Rival Copy racing track"></canvas>
+    <!-- Top Futuristic Command Bar -->
+    <header class="top-bar">
+      <div class="brand-lockup">
+        <span class="brand-dot"></span>
+        <h1 class="brand-title">RIVAL <span>COPY</span></h1>
+      </div>
 
-    <!-- HUD Overlay -->
-    <div id="hud" class="hud hidden" aria-live="polite">
-      <div class="hud-top">
-        <div class="hud-card hud-timer">
-          <div class="hud-label">LAP <span id="hud-lap">1/3</span></div>
-          <div id="hud-time" class="hud-value mono">00:00.00</div>
-          <div id="hud-delta" class="hud-delta mono hidden">--</div>
+      <div class="hud-telemetry">
+        <div class="hud-chip">
+          <span class="chip-label">SCORE</span>
+          <span id="hud-score" class="chip-value mono neon-amber">0</span>
         </div>
-
-        <div class="hud-card hud-rival">
-          <div class="hud-label">RIVAL COPY</div>
-          <div id="hud-rival-status" class="hud-value hud-value-sm">1st</div>
-          <div id="hud-best" class="hud-sub mono">BEST --:--.--</div>
+        <div class="hud-chip">
+          <span class="chip-label">TIMER</span>
+          <span id="hud-time" class="chip-value mono neon-cyan">00:00.00</span>
         </div>
-
-        <div class="hud-actions">
-          <button id="btn-mute" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
-          <button id="btn-pause" class="icon-btn" title="Pause (P)" aria-label="Pause">⏸</button>
-          <button id="btn-restart" class="icon-btn" title="Restart (R)" aria-label="Restart">↻</button>
+        <div class="hud-chip">
+          <span class="chip-label">LAP</span>
+          <span id="hud-lap" class="chip-value mono">1/3</span>
+        </div>
+        <div class="hud-chip">
+          <span class="chip-label">POS</span>
+          <span id="hud-rival-status" class="chip-value mono neon-pink">1ST</span>
         </div>
       </div>
 
-      <div class="hud-bottom">
-        <div class="hud-card hud-speed">
+      <div class="control-bar" aria-label="Game controls">
+        <button id="btn-bar-start" class="ctrl-btn ctrl-primary" title="Start / Restart Race">START</button>
+        <button id="btn-pause" class="ctrl-btn" title="Pause (P)" aria-label="Pause">PAUSE</button>
+        <button id="btn-restart" class="ctrl-btn" title="Restart (R)" aria-label="Restart">RESET</button>
+        <button id="btn-mute" class="ctrl-btn ctrl-icon" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- Main Racing Arena -->
+    <main class="arena-wrap">
+      <canvas id="game-canvas" aria-label="Rival Copy racing arena"></canvas>
+
+      <!-- Floating Bottom Telemetry -->
+      <div id="hud" class="hud-bottom-layer hidden" aria-live="polite">
+        <div class="neon-card hud-speed">
+          <div class="speed-header">
+            <span class="chip-label">VELOCITY</span>
+            <span id="hud-delta" class="hud-delta mono hidden">--</span>
+          </div>
           <div class="speed-row">
             <span id="hud-speed" class="speed-num mono">0</span>
             <span class="speed-unit">KM/H</span>
@@ -45,108 +64,117 @@
               <div id="hud-nitro-fill" class="nitro-fill"></div>
             </div>
           </div>
+          <div id="hud-best" class="hud-sub mono">BEST --:--.--</div>
         </div>
 
-        <canvas id="minimap-canvas" width="150" height="150" aria-label="Track minimap"></canvas>
-      </div>
-    </div>
-
-    <!-- Countdown Overlay -->
-    <div id="countdown-overlay" class="countdown-overlay hidden">
-      <div id="countdown-text" class="countdown-text">3</div>
-    </div>
-
-    <!-- Title Screen Overlay -->
-    <div id="menu-overlay" class="overlay">
-      <div class="panel menu-panel">
-        <div class="brand-badge">HTML5 ARCADE RACER</div>
-        <h1 class="title">RIVAL <span>COPY</span></h1>
-        <p class="subtitle">
-          Beat the clock. Every best lap spawns a translucent <strong>Rival Copy</strong> ghost that replays your exact line.
-        </p>
-
-        <div class="track-picker" role="group" aria-label="Select track">
-          <button class="track-btn active" data-track="circuit">
-            <span class="track-name">Apex Circuit</span>
-            <span class="track-meta">Balanced • 3 Laps</span>
-          </button>
-          <button class="track-btn" data-track="canyon">
-            <span class="track-name">Hairpin Canyon</span>
-            <span class="track-meta">Technical • 3 Laps</span>
-          </button>
-          <button class="track-btn" data-track="speedway">
-            <span class="track-name">Neon Speedway</span>
-            <span class="track-meta">High Speed • 3 Laps</span>
-          </button>
-        </div>
-
-        <button id="btn-start" class="btn btn-primary btn-lg">START RACE</button>
-
-        <div class="controls-hint">
-          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrows</span>
-          <span><kbd>Space</kbd> Nitro</span>
-          <span><kbd>R</kbd> Restart</span>
-          <span><kbd>P</kbd> Pause</span>
+        <div class="minimap-frame">
+          <span class="minimap-tag">RADAR</span>
+          <canvas id="minimap-canvas" width="150" height="150" aria-label="Track minimap"></canvas>
         </div>
       </div>
-    </div>
 
-    <!-- Pause Overlay -->
-    <div id="pause-overlay" class="overlay hidden">
-      <div class="panel modal-panel">
-        <h2 class="modal-title">PAUSED</h2>
-        <div class="modal-actions">
-          <button id="btn-resume" class="btn btn-primary">RESUME</button>
-          <button id="btn-pause-restart" class="btn btn-secondary">RESTART</button>
-          <button id="btn-pause-menu" class="btn btn-ghost">MAIN MENU</button>
-        </div>
+      <!-- Countdown Overlay -->
+      <div id="countdown-overlay" class="countdown-overlay hidden">
+        <div id="countdown-text" class="countdown-text">3</div>
       </div>
-    </div>
 
-    <!-- Finish Overlay -->
-    <div id="finish-overlay" class="overlay hidden">
-      <div class="panel modal-panel">
-        <div id="finish-badge" class="brand-badge">RACE COMPLETE</div>
-        <h2 id="finish-title" class="modal-title">NEW RECORD!</h2>
+      <!-- Title / Start Overlay -->
+      <div id="menu-overlay" class="overlay">
+        <div class="panel menu-panel">
+          <div class="brand-badge">NEON ARCADE RACING</div>
+          <h2 class="title">RIVAL <span>COPY</span></h2>
+          <p class="subtitle">
+            Outrun the <strong>AI Rival</strong> on the neon grid. Every record spawns a glowing <strong>Rival Copy</strong> ghost of your best run.
+          </p>
 
-        <div class="stats-grid">
-          <div class="stat-box">
-            <span class="stat-label">TOTAL TIME</span>
-            <span id="stat-total" class="stat-value mono">00:00.00</span>
+          <div class="track-picker" role="group" aria-label="Select track">
+            <button class="track-btn active" data-track="speedway">
+              <span class="track-name">Neon Speedway</span>
+              <span class="track-meta">High Speed • 3 Laps</span>
+            </button>
+            <button class="track-btn" data-track="circuit">
+              <span class="track-name">Apex Circuit</span>
+              <span class="track-meta">Balanced • 3 Laps</span>
+            </button>
+            <button class="track-btn" data-track="canyon">
+              <span class="track-name">Hairpin Canyon</span>
+              <span class="track-meta">Technical • 3 Laps</span>
+            </button>
           </div>
-          <div class="stat-box">
-            <span class="stat-label">BEST LAP</span>
-            <span id="stat-best-lap" class="stat-value mono">00:00.00</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">TOP SPEED</span>
-            <span id="stat-top-speed" class="stat-value mono">0 KM/H</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">VS RIVAL</span>
-            <span id="stat-rival" class="stat-value mono">--</span>
+
+          <button id="btn-start" class="btn btn-primary btn-lg">LAUNCH RACE</button>
+
+          <div class="controls-hint">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrows</span>
+            <span><kbd>Space</kbd> Nitro</span>
+            <span><kbd>P</kbd> Pause</span>
+            <span><kbd>R</kbd> Reset</span>
           </div>
         </div>
+      </div>
 
-        <div class="modal-actions">
-          <button id="btn-race-again" class="btn btn-primary">RACE YOUR COPY</button>
-          <button id="btn-finish-menu" class="btn btn-ghost">CHANGE TRACK</button>
+      <!-- Pause Overlay -->
+      <div id="pause-overlay" class="overlay hidden">
+        <div class="panel modal-panel">
+          <div class="brand-badge">RACE SUSPENDED</div>
+          <h2 class="modal-title">PAUSED</h2>
+          <div class="modal-actions">
+            <button id="btn-resume" class="btn btn-primary">RESUME</button>
+            <button id="btn-pause-restart" class="btn btn-secondary">RESTART</button>
+            <button id="btn-pause-menu" class="btn btn-ghost">MAIN MENU</button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Touch Controls (Mobile/Tablet) -->
-    <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
-      <div class="touch-group touch-left">
-        <button id="touch-steer-left" class="touch-btn">◀</button>
-        <button id="touch-steer-right" class="touch-btn">▶</button>
+      <!-- Finish Overlay -->
+      <div id="finish-overlay" class="overlay hidden">
+        <div class="panel modal-panel">
+          <div id="finish-badge" class="brand-badge">RACE COMPLETE</div>
+          <h2 id="finish-title" class="modal-title">FINISH!</h2>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">FINAL SCORE</span>
+              <span id="stat-score" class="stat-value mono neon-amber">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">TOTAL TIME</span>
+              <span id="stat-total" class="stat-value mono neon-cyan">00:00.00</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">BEST LAP</span>
+              <span id="stat-best-lap" class="stat-value mono">00:00.00</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">TOP SPEED</span>
+              <span id="stat-top-speed" class="stat-value mono">0 KM/H</span>
+            </div>
+            <div class="stat-box stat-wide">
+              <span class="stat-label">VS AI RIVAL / BEST</span>
+              <span id="stat-rival" class="stat-value mono">--</span>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-race-again" class="btn btn-primary">RACE AGAIN</button>
+            <button id="btn-finish-menu" class="btn btn-ghost">CHANGE TRACK</button>
+          </div>
+        </div>
       </div>
-      <div class="touch-group touch-right">
-        <button id="touch-brake" class="touch-btn touch-brake">▼</button>
-        <button id="touch-nitro" class="touch-btn touch-nitro">⚡</button>
-        <button id="touch-gas" class="touch-btn touch-gas">▲</button>
+
+      <!-- Touch Controls (Mobile/Tablet) -->
+      <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+        <div class="touch-group touch-left">
+          <button id="touch-steer-left" class="touch-btn">◀</button>
+          <button id="touch-steer-right" class="touch-btn">▶</button>
+        </div>
+        <div class="touch-group touch-right">
+          <button id="touch-brake" class="touch-btn touch-brake">▼</button>
+          <button id="touch-nitro" class="touch-btn touch-nitro">⚡</button>
+          <button id="touch-gas" class="touch-btn touch-gas">▲</button>
+        </div>
       </div>
-    </div>
+    </main>
   </div>
 
   <script src="script.js"></script>
