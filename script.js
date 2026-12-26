@@ -1132,6 +1132,7 @@
       this.lastFrameTime = 0;
       this.accumulator = 0;
       this.bumpCooldown = 0;
+      this.showRoutes = true;
 
       this._cacheUI();
       this._bindUI();
@@ -1204,12 +1205,25 @@
       document.getElementById("btn-race-again").addEventListener("click", launch);
       document.getElementById("btn-finish-menu").addEventListener("click", () => this.showMenu());
       document.getElementById("btn-mute").addEventListener("click", () => this._toggleMute());
+      const btnRoute = document.getElementById("btn-route");
+      if (btnRoute) {
+        btnRoute.addEventListener("click", () => this._toggleRoutes());
+      }
 
       this.input.onRestart = () => {
         if (this.state !== "menu") this.startRace();
       };
       this.input.onPause = () => this.togglePause();
       this.input.onMute = () => this._toggleMute();
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "KeyT" && !e.repeat) this._toggleRoutes();
+      });
+    }
+
+    _toggleRoutes() {
+      this.showRoutes = !this.showRoutes;
+      const btn = document.getElementById("btn-route");
+      if (btn) btn.style.opacity = this.showRoutes ? "1" : "0.45";
     }
 
     _toggleMute() {
@@ -1624,6 +1638,49 @@
       });
 
       this.skids.draw(ctx);
+
+      // Visual Route Tracking System (toggleable)
+      if (this.showRoutes) {
+        const drawRoute = (samples, color) => {
+          if (!samples || samples.length < 2) return;
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 4;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          for (let i = 0; i < samples.length; i++) {
+            const sx = samples[i][1];
+            const sy = samples[i][2];
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+
+          // Starting point marker
+          const start = samples[0];
+          ctx.fillStyle = "#22f59a";
+          ctx.beginPath();
+          ctx.arc(start[1], start[2], 7, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ending point marker
+          const end = samples[samples.length - 1];
+          ctx.fillStyle = "#ffb800";
+          ctx.beginPath();
+          ctx.arc(end[1], end[2], 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        };
+
+        // AI copied route (red line)
+        if (this.ghost.active) {
+          drawRoute(this.ghost.samples, "rgba(255, 59, 92, 0.72)");
+        }
+        // Player current route (blue line)
+        drawRoute(this.recorder.samples, "rgba(56, 189, 248, 0.85)");
+      }
+
       this.particles.draw(ctx);
 
       // Ghost Rival Copy
