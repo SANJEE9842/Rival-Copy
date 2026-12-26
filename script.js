@@ -1444,33 +1444,59 @@
     _render() {
       const ctx = this.ctx;
       const t = this.track.theme;
+      const b = this.track.bounds;
 
       ctx.fillStyle = t.ground;
       ctx.fillRect(0, 0, this.viewW, this.viewH);
 
+      // Subtle arena background grid (fixed to screen)
+      ctx.strokeStyle = t.groundAlt;
+      ctx.lineWidth = 1.5;
+      const bgGrid = 64;
+      ctx.beginPath();
+      for (let x = 0; x <= this.viewW; x += bgGrid) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, this.viewH);
+      }
+      for (let y = 0; y <= this.viewH; y += bgGrid) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(this.viewW, y);
+      }
+      ctx.stroke();
+
+      // Single-screen camera: fit the entire track inside the viewport (no scrolling)
+      const trackW = b.maxX - b.minX;
+      const trackH = b.maxY - b.minY;
+      const pad = 42;
+      const fitScale = Math.min(
+        (this.viewW - pad * 2) / Math.max(1, trackW),
+        (this.viewH - pad * 2) / Math.max(1, trackH)
+      );
+      const centerX = (b.minX + b.maxX) / 2;
+      const centerY = (b.minY + b.maxY) / 2;
+
       ctx.save();
       const shakeX = (Math.random() - 0.5) * this.camera.shake;
       const shakeY = (Math.random() - 0.5) * this.camera.shake;
-      ctx.translate(this.viewW / 2 - this.camera.x + shakeX, this.viewH / 2 - this.camera.y + shakeY);
+      ctx.translate(this.viewW / 2 + shakeX, this.viewH / 2 + shakeY);
+      ctx.scale(fitScale, fitScale);
+      ctx.translate(-centerX, -centerY);
 
-      // Neon grid floor
-      ctx.strokeStyle = t.groundAlt;
-      ctx.lineWidth = 2;
-      const grid = 120;
-      const startX = Math.floor((this.camera.x - this.viewW) / grid) * grid;
-      const endX = this.camera.x + this.viewW;
-      const startY = Math.floor((this.camera.y - this.viewH) / grid) * grid;
-      const endY = this.camera.y + this.viewH;
-      ctx.beginPath();
-      for (let x = startX; x <= endX; x += grid) {
-        ctx.moveTo(x, startY);
-        ctx.lineTo(x, endY);
+      // Decorative environment props (light towers / neon pylons around arena)
+      for (let i = 0; i < this.track.points.length; i += 14) {
+        const pt = this.track.points[i];
+        const distOut = this.track.halfWidth + 78;
+        const px = pt.x + pt.nx * distOut;
+        const py = pt.y + pt.ny * distOut;
+        ctx.fillStyle = "rgba(0, 240, 255, 0.14)";
+        ctx.beginPath();
+        ctx.arc(px, py, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = t.accent;
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fill();
       }
-      for (let y = startY; y <= endY; y += grid) {
-        ctx.moveTo(startX, y);
-        ctx.lineTo(endX, y);
-      }
-      ctx.stroke();
 
       const tracePath = () => {
         ctx.beginPath();
@@ -1484,13 +1510,13 @@
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
 
-      // Outer neon barrier
+      // Outer track boundary barrier
       tracePath();
       ctx.strokeStyle = t.barrier;
       ctx.lineWidth = this.track.roadWidth + 46;
       ctx.stroke();
 
-      // Kerbs
+      // Kerbs (track boundaries)
       tracePath();
       ctx.strokeStyle = t.kerbB;
       ctx.lineWidth = this.track.roadWidth + 22;
@@ -1503,13 +1529,13 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Asphalt
+      // Asphalt surface
       tracePath();
       ctx.strokeStyle = t.road;
       ctx.lineWidth = this.track.roadWidth;
       ctx.stroke();
 
-      // Center line
+      // Center dashed road markings
       tracePath();
       ctx.strokeStyle = t.roadLine;
       ctx.lineWidth = 4;
@@ -1517,11 +1543,17 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Start/Finish Checkered Line
+      // Start / Finish Zone & Starting Grid Boxes
       const sp = this.track.points[0];
       ctx.save();
       ctx.translate(sp.x, sp.y);
       ctx.rotate(sp.angle);
+
+      // Finish zone glow
+      ctx.fillStyle = "rgba(0, 240, 255, 0.14)";
+      ctx.fillRect(-30, -this.track.halfWidth, 60, this.track.roadWidth);
+
+      // Checkered finish line
       const rows = 2;
       const cols = 10;
       const cellW = 14;
@@ -1532,6 +1564,12 @@
           ctx.fillRect(-cellW + r * cellW, -this.track.halfWidth + c * cellH, cellW, cellH);
         }
       }
+
+      // Starting grid boxes (YOU & RIVAL)
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-72, -48, 52, 34);
+      ctx.strokeRect(-72, 14, 52, 34);
       ctx.restore();
 
       // Boost pads
